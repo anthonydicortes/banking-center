@@ -1,0 +1,2 @@
+# Ignore every folder whose name starts with a dot (.idea, .claude, .doc, ...)
+.*/
