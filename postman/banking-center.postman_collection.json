@@ -33,6 +33,47 @@
             "method": "GET",
             "url": "{{customerUrl}}/clientes/99"
           }
+        },
+        {
+          "name": "Crear cliente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Torres\",\n  \"genero\": \"Femenino\",\n  \"fechaNacimiento\": \"1995-03-10\",\n  \"identificacion\": \"1700000004\",\n  \"direccion\": \"Av. Colon y 6 de Diciembre\",\n  \"telefono\": \"099123456\",\n  \"contrasena\": \"9999\",\n  \"estado\": true\n}"
+            },
+            "url": "{{customerUrl}}/clientes"
+          }
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana Torres\",\n  \"genero\": \"Femenino\",\n  \"fechaNacimiento\": \"1995-03-10\",\n  \"identificacion\": \"1700000004\",\n  \"direccion\": \"Nueva direccion 123\",\n  \"telefono\": \"099123456\",\n  \"contrasena\": \"9999\",\n  \"estado\": true\n}"
+            },
+            "url": "{{customerUrl}}/clientes/4"
+          }
+        },
+        {
+          "name": "Eliminar cliente",
+          "request": {
+            "method": "DELETE",
+            "url": "{{customerUrl}}/clientes/4"
+          }
         }
       ]
     }

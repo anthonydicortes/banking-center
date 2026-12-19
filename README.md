@@ -5,7 +5,7 @@ asincrónica por Kafka:
 
 | Microservicio | Entidades | Puerto | Estado |
 |---|---|---|---|
-| `customer-service` | Persona, Cliente | 8081 | En desarrollo: `GET /clientes` y `GET /clientes/{id}` listos (`docs/specs/customer-service.md`) |
+| `customer-service` | Persona, Cliente | 8081 | CRUD de clientes listo: GET, POST, PUT y DELETE (`docs/specs/customer-service.md`) |
 | `account-service` | Cuenta, Movimiento, Reportes | 8082 | Pendiente |
 
 ## Tecnologías
@@ -27,10 +27,28 @@ basta cambiar `DB_URL`, `DB_USER`, `DB_PASSWORD` y agregar el driver.
 |---|---|---|
 | GET | `/clientes` | 200, lista de clientes |
 | GET | `/clientes/{id}` | 200 el cliente, 404 si no existe |
+| POST | `/clientes` | 201 + `Location` si lo crea; 200 con el cliente guardado si la identificación ya existe; 400 datos inválidos |
+| PUT | `/clientes/{id}` | 200 el cliente actualizado; 400; 404; 409 identificación duplicada |
+| DELETE | `/clientes/{id}` | 204; 404 |
+
+La `identificacion` es única. Si el POST trae una identificación que ya existe, no crea otro cliente: responde 200 con el que
+ya estaba guardado y registra un `WARN` de solicitud repetida (`identificacion=...`). En el PUT, una identificación de otro cliente responde 409.
 
 ```bash
 curl http://localhost:8081/clientes
 curl http://localhost:8081/clientes/1
+
+# crear (si repites el comando, responde 200 con el cliente ya guardado)
+curl -i -X POST http://localhost:8081/clientes \
+  -H "Content-Type: application/json" \
+  -d '{"nombre":"Ana Torres","genero":"Femenino","fechaNacimiento":"1995-03-10","identificacion":"1700000004","direccion":"Av. Colon y 6 de Diciembre","telefono":"099123456","contrasena":"9999","estado":true}'
+
+# actualizar
+curl -i -X PUT http://localhost:8081/clientes/4 -H "Content-Type: application/json" \
+  -d '{"nombre":"Ana Torres","genero":"Femenino","fechaNacimiento":"1995-03-10","identificacion":"1700000004","direccion":"Nueva direccion 123","telefono":"099123456","contrasena":"9999","estado":true}'
+
+# eliminar
+curl -i -X DELETE http://localhost:8081/clientes/4
 ```
 Entregables: `BaseDatos.sql` (esquema y semilla), colección Postman en `postman/`, este README.
 
@@ -49,7 +67,7 @@ Ejemplo `POST /clientes`:
 ```json
 { "nombre": "Jose Lema", "genero": "Masculino", "fechaNacimiento": "1990-05-15", "identificacion": "1700000001",
   "direccion": "Otavalo sn y principal", "telefono": "098254785",
-  "clienteId": "jose.lema", "contrasena": "1234", "estado": true }
+  "contrasena": "1234", "estado": true }
 ```
 
 ### 2. Cuentas (`account-service`)

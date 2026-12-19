@@ -8,9 +8,9 @@ CREATE TABLE personas (
     telefono       VARCHAR(20)  NOT NULL
 );
 
+-- clienteId es numérico y es el mismo id de personas (PK compartida de la herencia por tabla unida).
 CREATE TABLE clientes (
-    id         BIGINT       PRIMARY KEY REFERENCES personas (id),
-    cliente_id VARCHAR(50)  NOT NULL UNIQUE,
+    cliente_id BIGINT       PRIMARY KEY REFERENCES personas (id),
     contrasena VARCHAR(100) NOT NULL,
     estado     BOOLEAN      NOT NULL
 );

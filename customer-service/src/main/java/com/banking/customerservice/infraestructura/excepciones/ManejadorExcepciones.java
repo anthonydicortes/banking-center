@@ -1,13 +1,17 @@
 package com.banking.customerservice.infraestructura.excepciones;
 
+import com.banking.customerservice.dominio.excepciones.ClienteDuplicadoException;
 import com.banking.customerservice.dominio.excepciones.ClienteNoEncontradoException;
 import com.banking.customerservice.infraestructura.web.ErrorRespuesta;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -28,6 +32,28 @@ public class ManejadorExcepciones {
                                                             HttpServletRequest solicitud) {
         return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida",
                 "El parámetro '" + e.getName() + "' tiene un valor inválido", solicitud);
+    }
+
+    @ExceptionHandler(ClienteDuplicadoException.class)
+    public ResponseEntity<ErrorRespuesta> duplicado(ClienteDuplicadoException e, HttpServletRequest solicitud) {
+        return respuesta(HttpStatus.CONFLICT, "Conflicto", e.getMessage(), solicitud);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorRespuesta> validacion(MethodArgumentNotValidException e,
+                                                     HttpServletRequest solicitud) {
+        var mensaje = e.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+                .sorted()
+                .collect(Collectors.joining("; "));
+        return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida", mensaje, solicitud);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorRespuesta> cuerpoIlegible(HttpMessageNotReadableException e,
+                                                         HttpServletRequest solicitud) {
+        return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida",
+                "El cuerpo de la solicitud es inválido", solicitud);
     }
 
     @ExceptionHandler(Exception.class)
