@@ -1,0 +1,24 @@
+# Kafka se agrega cuando se implemente la publicación de eventos (CU-07).
+services:
+  customer-service:
+    build:
+      context: .
+      dockerfile: customer-service/Dockerfile
+    container_name: customer-service
+    ports:
+      - "8081:8080"
+    environment:
+      SERVER_PORT: 8080
+      DB_URL: jdbc:h2:file:/data/customer-service;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    volumes:
+      - customer-service-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    restart: unless-stopped
+
+volumes:
+  customer-service-data:

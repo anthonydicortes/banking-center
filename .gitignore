@@ -1,2 +1,18 @@
 # Ignore every folder whose name starts with a dot (.idea, .claude, .doc, ...)
 .*/
+
+# Build output
+build/
+.gradle/
+*.class
+*.log
+
+# Local H2 data
+data/
+*.mv.db
+*.trace.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.iml
