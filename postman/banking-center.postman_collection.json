@@ -1,0 +1,40 @@
+{
+  "info": {
+    "name": "banking-center",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "customerUrl",
+      "value": "http://localhost:8081"
+    }
+  ],
+  "item": [
+    {
+      "name": "customer-service",
+      "item": [
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{customerUrl}}/clientes"
+          }
+        },
+        {
+          "name": "Consultar cliente por id",
+          "request": {
+            "method": "GET",
+            "url": "{{customerUrl}}/clientes/1"
+          }
+        },
+        {
+          "name": "Consultar cliente inexistente (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{customerUrl}}/clientes/99"
+          }
+        }
+      ]
+    }
+  ]
+}

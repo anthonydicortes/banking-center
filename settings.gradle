@@ -1,0 +1,3 @@
+rootProject.name = 'banking-center'
+
+include 'customer-service'
