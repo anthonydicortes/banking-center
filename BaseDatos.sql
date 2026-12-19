@@ -12,9 +12,9 @@ CREATE TABLE personas (
     telefono       VARCHAR(20)  NOT NULL
 );
 
+-- clienteId es numérico y es el mismo id de personas (PK compartida de la herencia por tabla unida).
 CREATE TABLE clientes (
-    id         BIGINT       PRIMARY KEY REFERENCES personas (id),
-    cliente_id VARCHAR(50)  NOT NULL UNIQUE,
+    cliente_id BIGINT       PRIMARY KEY REFERENCES personas (id),
     contrasena VARCHAR(100) NOT NULL,
     estado     BOOLEAN      NOT NULL
 );
@@ -26,9 +26,9 @@ INSERT INTO personas (nombre, genero, fecha_nacimiento, identificacion, direccio
     ('Marianela Montalvo', 'Femenino',  DATE '1994-08-20', '1700000002', 'Amazonas y NNUU',        '097548965'),
     ('Juan Osorio',        'Masculino', DATE '1987-11-03', '1700000003', '13 junio y Equinoccial', '098874587');
 
-INSERT INTO clientes (id, cliente_id, contrasena, estado)
-    SELECT id, 'jose.lema', '1234', TRUE FROM personas WHERE identificacion = '1700000001';
-INSERT INTO clientes (id, cliente_id, contrasena, estado)
-    SELECT id, 'marianela.montalvo', '5678', TRUE FROM personas WHERE identificacion = '1700000002';
-INSERT INTO clientes (id, cliente_id, contrasena, estado)
-    SELECT id, 'juan.osorio', '1245', TRUE FROM personas WHERE identificacion = '1700000003';
+INSERT INTO clientes (cliente_id, contrasena, estado)
+    SELECT id, '1234', TRUE FROM personas WHERE identificacion = '1700000001';
+INSERT INTO clientes (cliente_id, contrasena, estado)
+    SELECT id, '5678', TRUE FROM personas WHERE identificacion = '1700000002';
+INSERT INTO clientes (cliente_id, contrasena, estado)
+    SELECT id, '1245', TRUE FROM personas WHERE identificacion = '1700000003';

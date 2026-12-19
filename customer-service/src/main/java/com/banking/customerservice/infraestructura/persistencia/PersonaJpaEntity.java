@@ -31,4 +31,11 @@ public class PersonaJpaEntity {
     public String getIdentificacion() { return identificacion; }
     public String getDireccion() { return direccion; }
     public String getTelefono() { return telefono; }
+    public void setId(Long id) { this.id = id; }
+    public void setNombre(String nombre) { this.nombre = nombre; }
+    public void setGenero(String genero) { this.genero = genero; }
+    public void setFechaNacimiento(LocalDate fechaNacimiento) { this.fechaNacimiento = fechaNacimiento; }
+    public void setIdentificacion(String identificacion) { this.identificacion = identificacion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
 }

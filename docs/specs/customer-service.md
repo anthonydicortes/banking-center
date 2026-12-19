@@ -1,6 +1,6 @@
 # Spec: customer-service (Persona y Cliente)
 
-Estado: **aprobado**. Decisiones: DELETE físico, sin PATCH. Implementado: CU-00, CU-02, CU-03, CU-08 (parcial), CU-09 (parcial).
+Estado: **aprobado**. Decisiones: DELETE físico, sin PATCH. Implementado: CU-00 a CU-06, CU-08, CU-09 y CU-10 (la publicación de eventos CU-07 queda pendiente).
 Fuente: `.doc/INSTRUCCIONES.md` (F1, F5, F6, F7, comunicación asincrónica). Alcance estricto: solo lo pedido.
 
 ## 1. Alcance
@@ -23,7 +23,8 @@ Fuente: `.doc/INSTRUCCIONES.md` (F1, F5, F6, F7, comunicación asincrónica). Al
 
 ## 3. Modelo
 Tablas en plural: `personas` y `clientes` (`clientes.id` es PK y FK hacia `personas.id`). Las PK y las restricciones
-`UNIQUE` (`identificacion`, `cliente_id`) crean sus índices únicos automáticamente.
+`UNIQUE` (`identificacion`) crean sus índices únicos automáticamente.
+**Herencia por tabla unida:** `clientes.cliente_id` es PK y a la vez FK hacia `personas.id` (no hay un id propio de `clientes`). El `clienteId` es numérico, lo genera la base de datos al insertar en `personas` y vale lo mismo que `personas.id`; no viaja en la petición de creación.
 
 **Persona** (clase base, `@Inheritance(JOINED)` en JPA; PK `id`)
 | Campo | Tipo | Regla |
@@ -39,7 +40,7 @@ Tablas en plural: `personas` y `clientes` (`clientes.id` es PK y FK hacia `perso
 **Cliente** (hereda de Persona)
 | Campo | Tipo | Regla |
 |---|---|---|
-| clienteId | String | obligatorio, **único** (identificador de negocio) |
+| clienteId | Long | PK de `clientes` = `personas.id`, autoincremental, **no se envía** al crear |
 | contrasena | String | obligatoria; nunca se devuelve en las respuestas |
 | estado | Boolean | obligatorio |
 
@@ -52,7 +53,7 @@ alcance.
 | Id | Funcionalidad | Endpoint / artefacto | Dificultad | Modelo |
 |---|---|---|---|---|
 | CU-00 | Andamiaje del servicio (Gradle, capas, Dockerfile, ArchUnit) | `/init-spring-microservices` | Media (plantillas) | Sonnet 5.5 |
-| CU-01 | Crear cliente (Persona + Cliente, validaciones, unicidad, async) | `POST /clientes` -> 201 + `Location` | Media | Sonnet 5.5 |
+| CU-01 | Crear cliente (Persona + Cliente, validaciones, unicidad, async) | `POST /clientes` -> 201 + `Location`; identificación repetida -> 200 con el cliente ya guardado y `WARN` | Media | Sonnet 5.5 |
 | CU-02 | Listar clientes | `GET /clientes` -> 200 | Baja | Haiku 5.5 |
 | CU-03 | Consultar cliente por `id` (PK numérica) | `GET /clientes/{id}` -> 200 / 404 | Baja | Haiku 5.5 |
 | CU-04 | Actualizar cliente completo | `PUT /clientes/{id}` -> 200 / 404 / 409 | Media | Sonnet 5.5 |
@@ -68,11 +69,11 @@ alcance.
 | CU-14 | Colección Postman | `postman/*.json` | Baja | Haiku 5.5 |
 
 ## 5. Reglas de negocio
-- RN-01: `identificacion` y `clienteId` son únicos; duplicarlos devuelve 409.
+- RN-01: `identificacion` es única; en el POST, repetirla devuelve el cliente ya guardado (200, con `WARN`); en el PUT, usar la de otro cliente devuelve 409.
 - RN-02: todos los campos de Persona y Cliente son obligatorios; `fechaNacimiento` no futura; violaciones devuelven 400 con detalle por campo.
 - RN-03: `contrasena` nunca aparece en una respuesta ni en un log.
 - RN-04: consultar, actualizar o eliminar un cliente que no existe devuelve 404.
-- RN-05: `PATCH` solo modifica los campos enviados; `clienteId` e `identificacion` no se pueden cambiar con `PATCH`.
+- RN-05: (descartado: sin PATCH)
 - RN-06: eliminar un cliente borra físicamente la fila (CRUD completo del enunciado) y publica el evento.
 
 ## 6. API
@@ -85,7 +86,6 @@ Cuerpo de creación / `PUT` (la respuesta es el mismo objeto sin `contrasena`):
   "identificacion": "1700000001",
   "direccion": "Otavalo sn y principal",
   "telefono": "098254785",
-  "clienteId": "jose.lema",
   "contrasena": "1234",
   "estado": true
 }
@@ -99,20 +99,20 @@ Error (todos los casos, generado por `ManejadorExcepciones`):
 |---|---|
 | Validación / JSON mal formado | 400 |
 | Cliente no existe | 404 |
-| `clienteId` o `identificacion` duplicados | 409 |
+| `identificacion` duplicada | 409 |
 | Error inesperado | 500 (mensaje genérico) |
 
 ## 7. Evento (para `account-service`)
 Tópico `clientes.eventos.v1`, clave = `clienteId`, JSON:
 ```json
 { "idEvento": "uuid", "tipo": "CREADO|ACTUALIZADO|ELIMINADO", "fecha": "2022-02-10T10:15:30",
-  "clienteId": "jose.lema", "nombre": "Jose Lema", "estado": true }
+  "clienteId": 1, "nombre": "Jose Lema", "estado": true }
 ```
 Se publica después de confirmar la transacción. Nunca incluye la contraseña.
 
 ## 8. Criterios de aceptación
 - [ ] CA-01: los 3 clientes del README se crean con `POST /clientes` y quedan en `GET /clientes`.
-- [ ] CA-02: duplicar `clienteId` devuelve 409 con mensaje en español.
+- [ ] CA-02: duplicar `identificacion` devuelve 409 con mensaje en español.
 - [ ] CA-03: `PATCH` con `{"estado": false}` solo cambia el estado.
 - [ ] CA-04: `DELETE` devuelve 204 y el `GET` posterior 404.
 - [ ] CA-05: cada operación de escritura publica un evento en `clientes.eventos.v1`.

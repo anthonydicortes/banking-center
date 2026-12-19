@@ -7,7 +7,7 @@ class ClienteSpec extends Specification {
 
     private Cliente conNacimiento(LocalDate fecha) {
         new Cliente(1L, 'Jose Lema', 'Masculino', fecha, '1700000001', 'Otavalo sn y principal',
-                '098254785', 'jose.lema', '1234', true)
+                '098254785', '1234', true)
     }
 
     def "la edad se calcula en años cumplidos desde la fecha de nacimiento"() {
