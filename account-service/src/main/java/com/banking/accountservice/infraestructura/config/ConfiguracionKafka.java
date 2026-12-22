@@ -1,5 +1,6 @@
 package com.banking.accountservice.infraestructura.config;
 
+import com.banking.accountservice.infraestructura.mensajeria.RecuperadorConRegistro;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -23,6 +24,7 @@ public class ConfiguracionKafka {
     /** Tres reintentos con un segundo de espera; si sigue fallando, el mensaje va a {@code <tópico>-dlt}. */
     @Bean
     public CommonErrorHandler manejadorErroresKafka(KafkaOperations<Object, Object> plantilla) {
-        return new DefaultErrorHandler(new DeadLetterPublishingRecoverer(plantilla), new FixedBackOff(1000L, 3));
+        return new DefaultErrorHandler(new RecuperadorConRegistro(new DeadLetterPublishingRecoverer(plantilla)),
+                new FixedBackOff(1000L, 3));
     }
 }

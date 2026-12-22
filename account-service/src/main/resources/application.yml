@@ -30,6 +30,8 @@ logging:
   level:
     root: ${LOG_LEVEL_ROOT:WARN}
     com.banking.accountservice: ${LOG_LEVEL_APP:WARN}
+    # Hibernate registra en ERROR el valor duplicado de la clave única (dato personal); el hecho ya se registra como WARN de negocio.
+    org.hibernate.engine.jdbc.spi.SqlExceptionHelper: OFF
 
 management:
   endpoints:

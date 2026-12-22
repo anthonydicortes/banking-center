@@ -40,10 +40,10 @@ public class ClienteEventoPublicadorKafka implements ClienteEventoPublicador {
         // La clave es el clienteId: los eventos de un mismo cliente conservan su orden en la partición.
         plantilla.send(topico, String.valueOf(evento.clienteId()), cuerpo).whenComplete((resultado, error) -> {
             if (error != null) {
-                LOG.error("No se pudo publicar el evento: idEvento={}, tipo={}, clienteId={}", evento.idEvento(),
-                        evento.tipo(), evento.clienteId(), error);
+                LOG.warn("No se pudo publicar el evento en Kafka, la operación ya estaba confirmada: idEvento={}, "
+                        + "tipo={}, clienteId={}", evento.idEvento(), evento.tipo(), evento.clienteId(), error);
             } else {
-                LOG.debug("Evento publicado: idEvento={}, tipo={}, clienteId={}", evento.idEvento(), evento.tipo(),
+                LOG.info("Evento de cliente publicado: idEvento={}, tipo={}, clienteId={}", evento.idEvento(), evento.tipo(),
                         evento.clienteId());
             }
         });
