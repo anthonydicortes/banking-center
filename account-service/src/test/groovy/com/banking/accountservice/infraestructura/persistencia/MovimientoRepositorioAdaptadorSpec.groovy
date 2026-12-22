@@ -79,4 +79,22 @@ class MovimientoRepositorioAdaptadorSpec extends Specification {
         adaptador.existeReversaDe(2L)
         !adaptador.existeReversaDe(3L)
     }
+
+    def "listarDeCuentaEntre consulta por cuenta y rango y convierte a dominio"() {
+        given:
+        def desde = LocalDateTime.of(2022, 2, 1, 0, 0)
+        def hasta = LocalDateTime.of(2022, 3, 1, 0, 0)
+        def entidad = new MovimientoJpaEntity()
+        entidad.id = 4L
+        entidad.cuentaId = 1L
+        entidad.fecha = LocalDateTime.of(2022, 2, 10, 9, 30)
+        entidad.tipo = 'Deposito'
+        entidad.valor = new BigDecimal('100.00')
+        entidad.saldo = new BigDecimal('100.00')
+        entidad.claveIdempotencia = CLAVE
+        jpa.findByCuentaIdAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaAscIdAsc(1L, desde, hasta) >> [entidad]
+
+        expect:
+        adaptador.listarDeCuentaEntre(1L, desde, hasta)*.id() == [4L]
+    }
 }

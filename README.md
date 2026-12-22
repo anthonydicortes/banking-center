@@ -6,7 +6,7 @@ asincrónica por Kafka:
 | Microservicio | Entidades | Puerto | Estado |
 |---|---|---|---|
 | `customer-service` | Persona, Cliente | 8081 | CRUD de clientes listo: GET, POST, PUT y DELETE (`docs/specs/customer-service.md`) |
-| `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); `/movimientos` listo (BANK-4); reportes pendientes |
+| `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); `/movimientos` (BANK-4) y `/reportes` (BANK-8) listos |
 
 ## Tecnologías
 Java 25, Spring Boot 3.5, Gradle (Groovy), JPA, H2 (modo PostgreSQL), Flyway, Kafka, `CompletableFuture`,
@@ -104,6 +104,13 @@ no se publican y el error queda en el log.
 Tomados del enunciado. El enunciado no entrega género, fecha de nacimiento ni identificación: los valores marcados con * son de
 ejemplo.
 
+
+### Reportes (`account-service`)
+`GET /reportes?fecha=2022-02-01,2022-02-28&cliente=1` devuelve en JSON el estado de cuenta del cliente: su nombre (de la copia
+local alimentada por Kafka), cada cuenta con su `saldoDisponible` (saldo del último movimiento), `totalDepositos`,
+`totalRetiros` y el detalle de `movimientos` dentro del rango (ambos días incluidos, del más antiguo al más reciente).
+`fecha` es un día (`2022-02-10`) o un rango separado por coma; `cliente` es el id numérico. 404 si el cliente no existe, 400 si
+falta un parámetro, la fecha es inválida o el rango está invertido.
 
 ### Movimientos (`account-service`)
 | Método | Ruta | Respuesta |

@@ -297,6 +297,34 @@
               "raw": "{\n  \"valor\": -500\n}"
             }
           }
+        },
+        {
+          "name": "Estado de cuenta por rango (cliente 1)",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/reportes?fecha=2022-02-01,2030-12-31&cliente=1"
+          }
+        },
+        {
+          "name": "Estado de cuenta de un solo día",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/reportes?fecha=2026-12-22&cliente=1"
+          }
+        },
+        {
+          "name": "Estado de cuenta con cliente inexistente (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/reportes?fecha=2026-12-22&cliente=999999"
+          }
+        },
+        {
+          "name": "Estado de cuenta con rango invertido (400)",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/reportes?fecha=2026-02-01,2026-01-01&cliente=1"
+          }
         }
       ]
     }
