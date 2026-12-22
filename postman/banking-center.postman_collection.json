@@ -7,6 +7,10 @@
     {
       "key": "customerUrl",
       "value": "http://localhost:8081"
+    },
+    {
+      "key": "accountUrl",
+      "value": "http://localhost:8082"
     }
   ],
   "item": [
@@ -73,6 +77,73 @@
           "request": {
             "method": "DELETE",
             "url": "{{customerUrl}}/clientes/4"
+          }
+        }
+      ]
+    },
+    {
+      "name": "account-service",
+      "item": [
+        {
+          "name": "Listar cuentas",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/cuentas"
+          }
+        },
+        {
+          "name": "Consultar cuenta por id",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/cuentas/1"
+          }
+        },
+        {
+          "name": "Consultar cuenta inexistente (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/cuentas/99"
+          }
+        },
+        {
+          "name": "Crear cuenta",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/cuentas",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"585545\",\n  \"tipo\": \"Corriente\",\n  \"saldoInicial\": 1000,\n  \"estado\": true,\n  \"clienteId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar cuenta",
+          "request": {
+            "method": "PUT",
+            "url": "{{accountUrl}}/cuentas/5",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"585545\",\n  \"tipo\": \"Corriente\",\n  \"saldoInicial\": 1500,\n  \"estado\": true,\n  \"clienteId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cuenta",
+          "request": {
+            "method": "DELETE",
+            "url": "{{accountUrl}}/cuentas/5"
           }
         }
       ]
