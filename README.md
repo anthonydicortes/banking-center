@@ -20,6 +20,12 @@ Requiere JDK 25 (`JAVA_HOME`) y, para Docker, Docker Desktop.
 docker compose up --build            # Kafka + customer-service (8081) + account-service (8082)
 ```
 
+### Pruebas de integración
+Viven en `account-service/src/test/groovy/.../integracion` y `.../mensajeria` y corren con `./gradlew build` sobre H2 real con
+sus migraciones (y un Kafka embebido para los eventos): rollback de crear cuenta con su movimiento de saldo inicial, bloqueo de
+cuenta con retiros simultáneos (10 cuentas, dos retiros de 700 sobre 1000: uno aprobado y otro `Saldo no disponible`),
+idempotencia, reporte y consumo/publicación de eventos de cliente.
+
 ### Pruebas de API con Karate
 El módulo `pruebas-karate` prueba todos los endpoints REST (clientes, cuentas y movimientos) contra los servicios ya
 levantados y verifica estados HTTP y mensajes exactos. No forma parte de `./gradlew build`. Usa Java 21 (Karate 1.4.1 no
