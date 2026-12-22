@@ -9,7 +9,7 @@ asincrónica por Kafka:
 | `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); `/movimientos` listo (BANK-4); reportes pendientes |
 
 ## Tecnologías
-Java 21, Spring Boot 3, Gradle (Groovy), JPA, H2 (modo PostgreSQL), Flyway, Kafka, `CompletableFuture`,
+Java 25, Spring Boot 3.5, Gradle (Groovy), JPA, H2 (modo PostgreSQL), Flyway, Kafka, `CompletableFuture`,
 Spock, ArchUnit, Docker y Docker Compose. Arquitectura hexagonal por microservicio.
 
 ## Cómo ejecutar
