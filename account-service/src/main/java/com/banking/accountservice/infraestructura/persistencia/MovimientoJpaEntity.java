@@ -22,6 +22,7 @@ public class MovimientoJpaEntity {
     private BigDecimal valor;
     private BigDecimal saldo;
     private UUID claveIdempotencia;
+    private Long reversaDe;
 
     public Long getId() { return id; }
     public Long getCuentaId() { return cuentaId; }
@@ -30,6 +31,8 @@ public class MovimientoJpaEntity {
     public BigDecimal getValor() { return valor; }
     public BigDecimal getSaldo() { return saldo; }
     public UUID getClaveIdempotencia() { return claveIdempotencia; }
+    public Long getReversaDe() { return reversaDe; }
+    public void setReversaDe(Long reversaDe) { this.reversaDe = reversaDe; }
     public void setId(Long id) { this.id = id; }
     public void setCuentaId(Long cuentaId) { this.cuentaId = cuentaId; }
     public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }

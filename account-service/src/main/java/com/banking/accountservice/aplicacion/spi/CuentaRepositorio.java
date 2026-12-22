@@ -12,6 +12,12 @@ public interface CuentaRepositorio {
 
     Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta);
 
+    /** Como buscarPorNumeroCuenta, pero con bloqueo de escritura hasta el fin de la transacción. */
+    Optional<Cuenta> buscarPorNumeroCuentaParaActualizar(String numeroCuenta);
+
+    /** Como buscarPorId, pero con bloqueo de escritura hasta el fin de la transacción. */
+    Optional<Cuenta> buscarPorIdParaActualizar(Long id);
+
     /** Inserta una cuenta nueva. Lanza CuentaDuplicadaException si el número de cuenta ya existe. */
     Cuenta crear(Cuenta nueva);
 

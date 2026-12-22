@@ -145,6 +145,158 @@
             "method": "DELETE",
             "url": "{{accountUrl}}/cuentas/5"
           }
+        },
+        {
+          "name": "Listar movimientos",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Consultar movimiento por id",
+          "request": {
+            "method": "GET",
+            "url": "{{accountUrl}}/movimientos/1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Retiro de 575 (478758)",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"478758\",\n  \"valor\": -575\n}"
+            }
+          }
+        },
+        {
+          "name": "Deposito de 600 (225487)",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"225487\",\n  \"valor\": 600\n}"
+            }
+          }
+        },
+        {
+          "name": "Deposito de 150 (495878)",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"495878\",\n  \"valor\": 150\n}"
+            }
+          }
+        },
+        {
+          "name": "Retiro de 540 (496825)",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"496825\",\n  \"valor\": -540\n}"
+            }
+          }
+        },
+        {
+          "name": "Retiro sin saldo (422 Saldo no disponible)",
+          "request": {
+            "method": "POST",
+            "url": "{{accountUrl}}/movimientos",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"numeroCuenta\": \"496825\",\n  \"valor\": -100000\n}"
+            }
+          }
+        },
+        {
+          "name": "Corregir movimiento (reverso)",
+          "request": {
+            "method": "PUT",
+            "url": "{{accountUrl}}/movimientos/1",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"valor\": -500\n}"
+            }
+          }
         }
       ]
     }

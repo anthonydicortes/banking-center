@@ -105,4 +105,16 @@ class CuentaRepositorioAdaptadorSpec extends Specification {
         then:
         1 * jpa.deleteById(5L)
     }
+
+    def "buscarPorNumeroCuentaParaActualizar y buscarPorIdParaActualizar usan las consultas con bloqueo"() {
+        given:
+        jpa.findConBloqueoByNumeroCuenta('478758') >> Optional.of(guardada())
+        jpa.findConBloqueoById(5L) >> Optional.of(guardada())
+        jpa.findConBloqueoById(6L) >> Optional.empty()
+
+        expect:
+        adaptador.buscarPorNumeroCuentaParaActualizar('478758').get().id() == 5L
+        adaptador.buscarPorIdParaActualizar(5L).get().numeroCuenta() == '478758'
+        adaptador.buscarPorIdParaActualizar(6L).isEmpty()
+    }
 }

@@ -6,7 +6,7 @@ asincrónica por Kafka:
 | Microservicio | Entidades | Puerto | Estado |
 |---|---|---|---|
 | `customer-service` | Persona, Cliente | 8081 | CRUD de clientes listo: GET, POST, PUT y DELETE (`docs/specs/customer-service.md`) |
-| `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); movimientos y reportes pendientes |
+| `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); `/movimientos` listo (BANK-4); reportes pendientes |
 
 ## Tecnologías
 Java 21, Spring Boot 3, Gradle (Groovy), JPA, H2 (modo PostgreSQL), Flyway, Kafka, `CompletableFuture`,
@@ -83,6 +83,22 @@ Entregables: `BaseDatos.sql` (esquema y semilla), colección Postman en `postman
 ## Datos de prueba
 Tomados del enunciado. El enunciado no entrega género, fecha de nacimiento ni identificación: los valores marcados con * son de
 ejemplo.
+
+
+### Movimientos (`account-service`)
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/movimientos` | 200, lista (el más reciente primero) |
+| GET | `/movimientos/{id}` | 200 el movimiento, 404 si no existe |
+| POST | `/movimientos` | Header `Idempotency-Key` (UUID) obligatorio y body `{numeroCuenta, valor}`. 201 + `Location`; 200 si la clave ya existe (devuelve el guardado, no crea otro); 404 cuenta inexistente; **422 `Saldo no disponible`**; 400 datos inválidos |
+| PUT | `/movimientos/{id}` | Header `Idempotency-Key` y body `{valor}`. Corrige por **reverso**: registra el movimiento contrario y uno nuevo con el valor corregido. 200; 404; 409 si ya fue corregido o es un reverso; 422 |
+
+El `valor` lleva signo: positivo es `Deposito` y negativo es `Retiro` (el tipo lo deduce el servicio; no puede ser 0). Cada movimiento guarda el `saldo` disponible tras aplicarse, por eso el libro es inmutable y nunca se edita ni se borra un movimiento. Al crear una cuenta con saldo inicial mayor que 0 se registra un depósito inicial. Se bloquea la cuenta mientras se registra el movimiento, de modo que dos retiros simultáneos no pueden dejar el saldo negativo.
+
+```bash
+curl -i -X POST http://localhost:8082/movimientos -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: $(uuidgen)" -d '{"numeroCuenta":"478758","valor":-575}'
+```
 
 ### 1. Clientes
 | Nombre | Dirección | Teléfono | Contraseña | Estado | Género* | Fecha de nacimiento* | Identificación* |

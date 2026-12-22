@@ -77,3 +77,10 @@ FROM cuentas WHERE numero_cuenta = '225487';
 INSERT INTO movimientos (cuenta_id, fecha, tipo, valor, saldo, clave_idempotencia)
 SELECT id, CURRENT_TIMESTAMP, 'Deposito', saldo_inicial, saldo_inicial, CAST('f5f0f4e1-8eb2-52d1-9167-dfd0f545e6f0' AS UUID)
 FROM cuentas WHERE numero_cuenta = '496825';
+
+-- ===== account-service: V5__reversa_e_indice_movimientos.sql =====
+-- reversa_de: id del movimiento que este reversa. UNIQUE: un movimiento se corrige una sola vez.
+ALTER TABLE movimientos ADD COLUMN reversa_de BIGINT REFERENCES movimientos (id) ON DELETE CASCADE;
+ALTER TABLE movimientos ADD CONSTRAINT uq_movimientos_reversa_de UNIQUE (reversa_de);
+-- Búsqueda del último movimiento de una cuenta.
+CREATE INDEX idx_movimientos_cuenta_id ON movimientos (cuenta_id, id);

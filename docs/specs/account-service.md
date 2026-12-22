@@ -67,3 +67,23 @@ Código, migraciones `V1__crear_cuenta.sql` y `V2__semilla_cuentas.sql`, secció
 - El saldo disponible sale del `saldo` del último movimiento, no de `saldoInicial` + movimientos (el saldo inicial ya es un movimiento).
 - Semilla V4: movimiento de saldo inicial de las cuentas sembradas con saldo > 0.
 - Sigue fuera de alcance: `/movimientos` (API), retiros y la validación `Saldo no disponible`.
+
+## 10. Movimientos `/movimientos` (BANK-4, aprobado el 2026-12-21)
+Fuente: `.doc/INSTRUCCIONES.md` F1 (CRU), F2, F3. Sin DELETE. Fuera de alcance: Kafka, `/reportes`, paginación.
+- **Libro inmutable:** un movimiento nunca se edita; "actualizar" = corrección por **reverso** (decisión del usuario).
+- **Valor con signo:** `valor` > 0 es `Deposito`, `valor` < 0 es `Retiro`; el tipo lo deduce el dominio; 0 se rechaza. El `saldo` de cada movimiento es el saldo disponible tras aplicarlo: `saldoAnterior + valor`, donde `saldoAnterior` es el `saldo` del último movimiento de la cuenta (o `saldoInicial` si no tiene movimientos).
+- **RN-M1 (F3):** si el `saldo` resultante sería negativo: 422 `Saldo no disponible` (`SaldoNoDisponibleException`, error `Regla de negocio`).
+- **RN-M2:** la fecha la pone el servidor (`Clock` inyectado).
+- **RN-M3 (concurrencia):** bloqueo pesimista de escritura sobre la fila de la cuenta dentro de la transacción.
+- **RN-M4 (idempotencia):** header `Idempotency-Key` (UUID) obligatorio en POST y PUT; `clave_idempotencia` única. Con la cuenta bloqueada se busca la clave: si existe se devuelve ese movimiento (200, `WARN`) y no se crea otro; el índice único es la garantía final (409).
+
+| Id | Caso | Endpoint | Respuesta |
+|---|---|---|---|
+| CU-M1 | Listar | `GET /movimientos` | 200, más reciente primero |
+| CU-M2 | Consultar | `GET /movimientos/{id}` | 200; 404 `El movimiento con id 99 no existe` |
+| CU-M3 | Registrar | `POST /movimientos` body `{numeroCuenta, valor}` | 201 + `Location`; 200 si la clave ya existe; 400; 404 `La cuenta con número X no existe`; 422 `Saldo no disponible`; 409 clave usada en otra cuenta |
+| CU-M4 | Corregir | `PUT /movimientos/{id}` body `{valor}` | 200 con el movimiento corregido; en una transacción se registran el **reverso** (valor contrario, `reversa_de` = id original) y el movimiento nuevo; 404; 409 si el movimiento ya fue corregido o es un reverso; 422 si algún saldo queda negativo |
+
+- Clave del reverso: UUID v5 derivado de la clave de la solicitud + `:reverso`; la del movimiento corregido es la clave de la solicitud.
+- Respuesta: `{id, cuentaId, numeroCuenta, fecha, tipo, valor, saldo, reversaDe}`.
+- Migración `V5__reversa_e_indice_movimientos.sql`: `reversa_de` (FK a `movimientos`, `UNIQUE`: un movimiento se corrige una sola vez, `ON DELETE CASCADE`) e índice `(cuenta_id, id)`.
