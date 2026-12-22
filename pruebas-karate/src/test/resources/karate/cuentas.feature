@@ -79,6 +79,7 @@ Feature: API de cuentas (account-service)
       | número con letras     | numeroCuenta  | 'ABC'       |
       | estado nulo           | estado        | null        |
       | cliente nulo          | clienteId     | null        |
+      | tres decimales        | saldoInicial  | 10.123      |
 
   Scenario: GET /cuentas/{id} consulta una cuenta
     Given path 'cuentas'
