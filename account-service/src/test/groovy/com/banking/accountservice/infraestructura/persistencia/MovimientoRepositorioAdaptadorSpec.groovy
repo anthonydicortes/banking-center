@@ -15,7 +15,7 @@ class MovimientoRepositorioAdaptadorSpec extends Specification {
     static final CLAVE = UUID.fromString('53f79c18-009f-5dab-8e98-ba44a73d568b')
 
     Movimiento nuevo = new Movimiento(null, 1L, LocalDateTime.of(2022, 2, 10, 9, 30), TipoMovimiento.DEPOSITO,
-            new BigDecimal('100'), new BigDecimal('100'), CLAVE)
+            new BigDecimal('100'), new BigDecimal('100'), CLAVE, null)
 
     def "crear guarda el movimiento y devuelve el guardado"() {
         when:
@@ -44,5 +44,39 @@ class MovimientoRepositorioAdaptadorSpec extends Specification {
         expect:
         adaptador.existePorClaveIdempotencia(CLAVE)
         !adaptador.existePorClaveIdempotencia(UUID.randomUUID())
+    }
+
+    def "buscarPorClaveIdempotencia, buscarUltimoDeCuenta y buscarPorId traducen la entidad a dominio"() {
+        given:
+        def entidad = new MovimientoJpaEntity(id: 4L, cuentaId: 1L, fecha: LocalDateTime.of(2022, 2, 10, 9, 30),
+                tipo: 'Retiro', valor: new BigDecimal('-10.00'), saldo: new BigDecimal('90.00'),
+                claveIdempotencia: CLAVE, reversaDe: 2L)
+        jpa.findByClaveIdempotencia(CLAVE) >> Optional.of(entidad)
+        jpa.findFirstByCuentaIdOrderByIdDesc(1L) >> Optional.of(entidad)
+        jpa.findById(4L) >> Optional.of(entidad)
+
+        expect:
+        adaptador.buscarPorClaveIdempotencia(CLAVE).get().reversaDe() == 2L
+        adaptador.buscarUltimoDeCuenta(1L).get().saldo() == new BigDecimal('90.00')
+        adaptador.buscarPorId(4L).get().tipo() == TipoMovimiento.RETIRO
+    }
+
+    def "listar usa el orden del repositorio (más reciente primero)"() {
+        given:
+        def entidad = new MovimientoJpaEntity(id: 4L, cuentaId: 1L, fecha: LocalDateTime.of(2022, 2, 10, 9, 30),
+                tipo: 'Deposito', valor: BigDecimal.TEN, saldo: BigDecimal.TEN, claveIdempotencia: CLAVE)
+        jpa.findAllByOrderByFechaDescIdDesc() >> [entidad]
+
+        expect:
+        adaptador.listar()*.id() == [4L]
+    }
+
+    def "existeReversaDe consulta el repositorio JPA"() {
+        given:
+        jpa.existsByReversaDe(2L) >> true
+
+        expect:
+        adaptador.existeReversaDe(2L)
+        !adaptador.existeReversaDe(3L)
     }
 }

@@ -15,7 +15,7 @@ class MovimientoMapeadorSpec extends Specification {
     def "transforma la entidad JPA en un Movimiento de dominio"() {
         given:
         def e = new MovimientoJpaEntity(id: 1L, cuentaId: 2L, fecha: FECHA, tipo: 'Deposito',
-                valor: new BigDecimal('600.00'), saldo: new BigDecimal('700.00'), claveIdempotencia: CLAVE)
+                valor: new BigDecimal('600.00'), saldo: new BigDecimal('700.00'), claveIdempotencia: CLAVE, reversaDe: 5L)
 
         when:
         def m = mapeador.aDominio(e)
@@ -28,11 +28,12 @@ class MovimientoMapeadorSpec extends Specification {
         m.valor() == new BigDecimal('600.00')
         m.saldo() == new BigDecimal('700.00')
         m.claveIdempotencia() == CLAVE
+        m.reversaDe() == 5L
     }
 
     def "aEntidad copia los campos y guarda el tipo como etiqueta"() {
         given:
-        def m = new Movimiento(null, 2L, FECHA, TipoMovimiento.RETIRO, new BigDecimal('-540'), BigDecimal.ZERO, CLAVE)
+        def m = new Movimiento(null, 2L, FECHA, TipoMovimiento.RETIRO, new BigDecimal('-540'), BigDecimal.ZERO, CLAVE, null)
 
         when:
         def e = mapeador.aEntidad(m)

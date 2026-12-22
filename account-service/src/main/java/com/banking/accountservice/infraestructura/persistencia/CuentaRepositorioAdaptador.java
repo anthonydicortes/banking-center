@@ -36,6 +36,16 @@ public class CuentaRepositorioAdaptador implements CuentaRepositorio {
     }
 
     @Override
+    public Optional<Cuenta> buscarPorNumeroCuentaParaActualizar(String numeroCuenta) {
+        return jpa.findConBloqueoByNumeroCuenta(numeroCuenta).map(mapeador::aDominio);
+    }
+
+    @Override
+    public Optional<Cuenta> buscarPorIdParaActualizar(Long id) {
+        return jpa.findConBloqueoById(id).map(mapeador::aDominio);
+    }
+
+    @Override
     public Cuenta crear(Cuenta nueva) {
         try {
             return mapeador.aDominio(jpa.saveAndFlush(mapeador.aEntidad(nueva)));
