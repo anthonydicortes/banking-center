@@ -65,41 +65,58 @@ public class MovimientoServicioImpl implements MovimientoServicio {
 
     @Override
     public CompletableFuture<ResultadoMovimiento> registrar(String numeroCuenta, BigDecimal valor, UUID clave) {
-        return CompletableFuture.supplyAsync(() -> transaccion.execute(estado -> {
-            // Se bloquea la cuenta: dos solicitudes simultáneas no pueden dejar el saldo negativo ni repetir la clave.
-            Cuenta cuenta = cuentas.buscarPorNumeroCuentaParaActualizar(numeroCuenta)
-                    .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
-            var existente = movimientos.buscarPorClaveIdempotencia(clave);
-            if (existente.isPresent()) {
-                return repeticion(existente.get(), cuenta);
+        return CompletableFuture.supplyAsync(() -> {
+            var resultado = transaccion.execute(estado -> {
+                // Se bloquea la cuenta: dos solicitudes simultáneas no pueden dejar el saldo negativo ni repetir la clave.
+                Cuenta cuenta = cuentas.buscarPorNumeroCuentaParaActualizar(numeroCuenta)
+                        .orElseThrow(() -> new CuentaNoEncontradaException(numeroCuenta));
+                var existente = movimientos.buscarPorClaveIdempotencia(clave);
+                if (existente.isPresent()) {
+                    return repeticion(existente.get(), cuenta);
+                }
+                Movimiento nuevo = Movimiento.registrar(cuenta.id(), saldoDisponible(cuenta), valor,
+                        LocalDateTime.now(reloj), clave);
+                return new ResultadoMovimiento(
+                        new MovimientoDetalle(movimientos.crear(nuevo), cuenta.numeroCuenta()), true);
+            });
+            if (resultado.creado()) {
+                var m = resultado.movimiento().movimiento();
+                LOG.info("Movimiento registrado: movimientoId={}, cuentaId={}, tipo={}", m.id(), m.cuentaId(),
+                        m.tipo().getEtiqueta());
             }
-            Movimiento nuevo = Movimiento.registrar(cuenta.id(), saldoDisponible(cuenta), valor,
-                    LocalDateTime.now(reloj), clave);
-            return new ResultadoMovimiento(
-                    new MovimientoDetalle(movimientos.crear(nuevo), cuenta.numeroCuenta()), true);
-        }), ejecutor);
+            return resultado;
+        }, ejecutor);
     }
 
     @Override
     public CompletableFuture<MovimientoDetalle> corregir(Long id, BigDecimal nuevoValor, UUID clave) {
-        return CompletableFuture.supplyAsync(() -> transaccion.execute(estado -> {
-            Movimiento original = movimientos.buscarPorId(id).orElseThrow(() -> new MovimientoNoEncontradoException(id));
-            Cuenta cuenta = cuentas.buscarPorIdParaActualizar(original.cuentaId())
-                    .orElseThrow(() -> new CuentaNoEncontradaException(original.cuentaId()));
-            var existente = movimientos.buscarPorClaveIdempotencia(clave);
-            if (existente.isPresent()) {
-                return repeticion(existente.get(), cuenta).movimiento();
+        return CompletableFuture.supplyAsync(() -> {
+            var repetido = new boolean[1];
+            var detalle = transaccion.execute(estado -> {
+                Movimiento original = movimientos.buscarPorId(id).orElseThrow(() -> new MovimientoNoEncontradoException(id));
+                Cuenta cuenta = cuentas.buscarPorIdParaActualizar(original.cuentaId())
+                        .orElseThrow(() -> new CuentaNoEncontradaException(original.cuentaId()));
+                var existente = movimientos.buscarPorClaveIdempotencia(clave);
+                if (existente.isPresent()) {
+                    repetido[0] = true;
+                    return repeticion(existente.get(), cuenta).movimiento();
+                }
+                if (movimientos.existeReversaDe(id)) {
+                    throw new MovimientoNoCorregibleException("El movimiento ya fue corregido");
+                }
+                LocalDateTime ahora = LocalDateTime.now(reloj);
+                Movimiento reverso = original.reversar(saldoDisponible(cuenta), ahora,
+                        Movimiento.claveDerivada(clave, "reverso"));
+                Movimiento corregido = Movimiento.registrar(cuenta.id(), reverso.saldo(), nuevoValor, ahora, clave);
+                movimientos.crear(reverso);
+                return new MovimientoDetalle(movimientos.crear(corregido), cuenta.numeroCuenta());
+            });
+            if (!repetido[0]) {
+                LOG.info("Movimiento corregido por reverso: movimientoId={}, nuevoMovimientoId={}, cuentaId={}", id,
+                        detalle.movimiento().id(), detalle.movimiento().cuentaId());
             }
-            if (movimientos.existeReversaDe(id)) {
-                throw new MovimientoNoCorregibleException("El movimiento ya fue corregido");
-            }
-            LocalDateTime ahora = LocalDateTime.now(reloj);
-            Movimiento reverso = original.reversar(saldoDisponible(cuenta), ahora,
-                    Movimiento.claveDerivada(clave, "reverso"));
-            Movimiento corregido = Movimiento.registrar(cuenta.id(), reverso.saldo(), nuevoValor, ahora, clave);
-            movimientos.crear(reverso);
-            return new MovimientoDetalle(movimientos.crear(corregido), cuenta.numeroCuenta());
-        }), ejecutor);
+            return detalle;
+        }, ejecutor);
     }
 
     /** El saldo disponible es el saldo del último movimiento; sin movimientos, el saldo inicial de la cuenta. */

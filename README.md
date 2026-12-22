@@ -107,6 +107,16 @@ mantiene la tabla local `clientes_locales` (idempotente; los eventos inválidos 
 `localhost:9092`; el compose lo expone para el host en `localhost:9094`). Sin broker la API sigue funcionando: los eventos
 no se publican y el error queda en el log.
 
+## Logs
+SLF4J, en español, una línea por hecho y datos como `clave=valor` al final, solo ids (nunca nombre, identificación, número de
+cuenta ni contraseña). Por defecto solo se ven WARN y superiores; para ver los INFO de negocio:
+`LOG_LEVEL_APP=INFO` (y `LOG_LEVEL_ROOT` para el resto).
+- **INFO:** un cambio de estado confirmado (`Cliente creado: clienteId=4`, `Movimiento registrado: movimientoId=5, cuentaId=5,
+  tipo=Retiro`), un evento publicado o aplicado.
+- **WARN:** repeticiones idempotentes, fallos al publicar un evento y mensajes enviados al tópico `-dlt`.
+- **ERROR:** solo errores inesperados, una vez y con su traza, en el `ManejadorExcepciones`.
+- Se silencia `SqlExceptionHelper` de Hibernate porque registraba en ERROR el valor duplicado de la clave única.
+
 ## Datos de prueba
 Tomados del enunciado. El enunciado no entrega género, fecha de nacimiento ni identificación: los valores marcados con * son de
 ejemplo.
