@@ -95,3 +95,11 @@ Aprobado el 2026-12-22. Consume `clientes.eventos.v1` (contrato en `docs/specs/c
 - Consumidor `@KafkaListener` (grupo = nombre del servicio, `auto-offset-reset=earliest`): espera el resultado del caso de uso antes de confirmar el offset. Errores: 3 reintentos con 1 s y luego el mensaje va a `clientes.eventos.v1-dlt`.
 - No se valida `clienteId` al crear cuentas (decisión del usuario); la copia es para el reporte F4.
 - Pruebas: `ClienteLocalServicioImplSpec`, `ClienteEventoConsumidorSpec`, `ClienteLocalRepositorioAdaptadorSpec` y `ClienteEventosIntegracionSpec` (`@EmbeddedKafka`: creación, actualización, borrado, entrega duplicada, evento viejo y mensaje inválido a `-dlt`).
+
+## 12. Reporte de estado de cuenta F4 (BANK-8)
+Aprobado el 2026-12-22 (forma del endpoint definida según el enunciado: "defina la mejor manera de solicitar y retornar").
+- `GET /reportes?fecha=<día>|<inicio>,<fin>&cliente=<clienteId>`; fechas ISO `aaaa-mm-dd`, ambos extremos incluidos. Un solo día equivale a un rango de un día.
+- Lee solo la base de `account-service`: el nombre del cliente sale de `clientes_locales` (sección 11). Cliente que no está en la copia: 404 `El cliente con id {id} no existe`.
+- Respuesta: `{cliente{clienteId,nombre,estado}, fechaInicio, fechaFin, cuentas[{id,numeroCuenta,tipo,estado,saldoInicial,saldoDisponible,totalDepositos,totalRetiros,movimientos[{id,fecha,tipo,valor,saldo,reversaDe}]}]}`. `saldoDisponible` es el saldo del último movimiento de la cuenta (no solo del rango) o el saldo inicial si no tiene; los totales son derivados del rango y no se guardan.
+- Errores 400 (`Solicitud inválida`): parámetro faltante (`Falta el parámetro 'x'`), valor mal formado, más de dos fechas, rango invertido (`La fecha inicial no puede ser posterior a la final`).
+- Sin paginación (los movimientos están acotados por el rango).

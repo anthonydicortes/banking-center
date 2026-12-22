@@ -12,6 +12,9 @@ public interface CuentaRepositorio {
 
     Optional<Cuenta> buscarPorNumeroCuenta(String numeroCuenta);
 
+    /** Cuentas del cliente, ordenadas por id. */
+    List<Cuenta> listarPorClienteId(Long clienteId);
+
     /** Como buscarPorNumeroCuenta, pero con bloqueo de escritura hasta el fin de la transacción. */
     Optional<Cuenta> buscarPorNumeroCuentaParaActualizar(String numeroCuenta);
 

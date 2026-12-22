@@ -1,5 +1,6 @@
 package com.banking.accountservice.infraestructura.persistencia;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -16,4 +17,7 @@ public interface MovimientoJpaRepositorio extends JpaRepository<MovimientoJpaEnt
     Optional<MovimientoJpaEntity> findFirstByCuentaIdOrderByIdDesc(Long cuentaId);
 
     List<MovimientoJpaEntity> findAllByOrderByFechaDescIdDesc();
+
+    List<MovimientoJpaEntity> findByCuentaIdAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaAscIdAsc(
+            Long cuentaId, LocalDateTime desde, LocalDateTime hasta);
 }

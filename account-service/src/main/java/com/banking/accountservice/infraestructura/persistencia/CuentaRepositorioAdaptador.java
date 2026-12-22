@@ -26,6 +26,11 @@ public class CuentaRepositorioAdaptador implements CuentaRepositorio {
     }
 
     @Override
+    public List<Cuenta> listarPorClienteId(Long clienteId) {
+        return mapeador.aDominio(jpa.findByClienteIdOrderByIdAsc(clienteId));
+    }
+
+    @Override
     public Optional<Cuenta> buscarPorId(Long id) {
         return jpa.findById(id).map(mapeador::aDominio);
     }

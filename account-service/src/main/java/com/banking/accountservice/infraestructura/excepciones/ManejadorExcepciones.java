@@ -1,10 +1,12 @@
 package com.banking.accountservice.infraestructura.excepciones;
 
+import com.banking.accountservice.dominio.excepciones.ClienteNoEncontradoException;
 import com.banking.accountservice.dominio.excepciones.CuentaDuplicadaException;
 import com.banking.accountservice.dominio.excepciones.CuentaNoEncontradaException;
 import com.banking.accountservice.dominio.excepciones.MovimientoDuplicadoException;
 import com.banking.accountservice.dominio.excepciones.MovimientoNoCorregibleException;
 import com.banking.accountservice.dominio.excepciones.MovimientoNoEncontradoException;
+import com.banking.accountservice.dominio.excepciones.RangoFechasInvalidoException;
 import com.banking.accountservice.dominio.excepciones.SaldoNoDisponibleException;
 import com.banking.accountservice.infraestructura.web.ErrorRespuesta;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,6 +19,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -73,6 +76,24 @@ public class ManejadorExcepciones {
                                                              HttpServletRequest solicitud) {
         return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida",
                 "Falta el encabezado '" + e.getHeaderName() + "'", solicitud);
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ErrorRespuesta> parametroFaltante(MissingServletRequestParameterException e,
+                                                            HttpServletRequest solicitud) {
+        return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida",
+                "Falta el parámetro '" + e.getParameterName() + "'", solicitud);
+    }
+
+    @ExceptionHandler(RangoFechasInvalidoException.class)
+    public ResponseEntity<ErrorRespuesta> rangoInvalido(RangoFechasInvalidoException e, HttpServletRequest solicitud) {
+        return respuesta(HttpStatus.BAD_REQUEST, "Solicitud inválida", e.getMessage(), solicitud);
+    }
+
+    @ExceptionHandler(ClienteNoEncontradoException.class)
+    public ResponseEntity<ErrorRespuesta> clienteNoEncontrado(ClienteNoEncontradoException e,
+                                                              HttpServletRequest solicitud) {
+        return respuesta(HttpStatus.NOT_FOUND, "No encontrado", e.getMessage(), solicitud);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

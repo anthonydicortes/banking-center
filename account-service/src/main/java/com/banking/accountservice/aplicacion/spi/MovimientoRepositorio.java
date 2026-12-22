@@ -1,6 +1,7 @@
 package com.banking.accountservice.aplicacion.spi;
 
 import com.banking.accountservice.dominio.entidades.Movimiento;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -11,6 +12,9 @@ public interface MovimientoRepositorio {
     List<Movimiento> listar();
 
     Optional<Movimiento> buscarPorId(Long id);
+
+    /** Movimientos de la cuenta con {@code desde <= fecha < hasta}, del más antiguo al más reciente. */
+    List<Movimiento> listarDeCuentaEntre(Long cuentaId, LocalDateTime desde, LocalDateTime hasta);
 
     Optional<Movimiento> buscarPorClaveIdempotencia(UUID claveIdempotencia);
 

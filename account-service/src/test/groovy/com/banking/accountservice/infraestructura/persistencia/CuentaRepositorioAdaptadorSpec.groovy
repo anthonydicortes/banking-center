@@ -117,4 +117,12 @@ class CuentaRepositorioAdaptadorSpec extends Specification {
         adaptador.buscarPorIdParaActualizar(5L).get().numeroCuenta() == '478758'
         adaptador.buscarPorIdParaActualizar(6L).isEmpty()
     }
+
+    def "listarPorClienteId devuelve las cuentas del cliente en dominio"() {
+        given:
+        jpa.findByClienteIdOrderByIdAsc(1L) >> [guardada()]
+
+        expect:
+        adaptador.listarPorClienteId(1L)*.numeroCuenta() == ['478758']
+    }
 }

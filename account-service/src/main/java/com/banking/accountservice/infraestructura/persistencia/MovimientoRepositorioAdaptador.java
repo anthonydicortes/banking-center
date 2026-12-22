@@ -3,6 +3,7 @@ package com.banking.accountservice.infraestructura.persistencia;
 import com.banking.accountservice.aplicacion.spi.MovimientoRepositorio;
 import com.banking.accountservice.dominio.entidades.Movimiento;
 import com.banking.accountservice.dominio.excepciones.MovimientoDuplicadoException;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +29,12 @@ public class MovimientoRepositorioAdaptador implements MovimientoRepositorio {
     @Override
     public Optional<Movimiento> buscarPorId(Long id) {
         return jpa.findById(id).map(mapeador::aDominio);
+    }
+
+    @Override
+    public List<Movimiento> listarDeCuentaEntre(Long cuentaId, LocalDateTime desde, LocalDateTime hasta) {
+        return jpa.findByCuentaIdAndFechaGreaterThanEqualAndFechaLessThanOrderByFechaAscIdAsc(cuentaId, desde, hasta)
+                .stream().map(mapeador::aDominio).toList();
     }
 
     @Override
