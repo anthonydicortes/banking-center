@@ -53,17 +53,20 @@ public class CuentaServicioImpl implements CuentaServicio {
             try {
                 // Se inserta directamente: el índice único del número de cuenta rechaza la repetición.
                 // La cuenta y su movimiento de saldo inicial se guardan en la misma transacción.
-                return transaccion.execute(estado -> {
+                var resultado = transaccion.execute(estado -> {
                     Cuenta creada = repositorio.crear(nueva);
                     registrarSaldoInicial(creada);
                     return new ResultadoCreacion(creada, true);
                 });
+                LOG.info("Cuenta creada: cuentaId={}, clienteId={}", resultado.cuenta().id(),
+                        resultado.cuenta().clienteId());
+                return resultado;
             } catch (CuentaDuplicadaException e) {
                 // La transacción del insert quedó en rollback; se consulta en una nueva para devolver lo guardado.
                 return transaccion.execute(estado -> repositorio.buscarPorNumeroCuenta(nueva.numeroCuenta())
                         .map(existente -> {
-                            LOG.warn("Solicitud de creación repetida: ya existe una cuenta con este número de cuenta, "
-                                    + "no se crea otra: numeroCuenta={}", nueva.numeroCuenta());
+                            LOG.warn("Solicitud de creación repetida: la cuenta ya fue creada con este número de cuenta, "
+                                    + "no se crea otra: cuentaId={}", existente.id());
                             return new ResultadoCreacion(existente, false);
                         })
                         .orElseThrow(() -> e));
@@ -78,7 +81,8 @@ public class CuentaServicioImpl implements CuentaServicio {
         }
         Movimiento saldoInicial = Movimiento.saldoInicial(cuenta, LocalDateTime.now());
         if (movimientos.existePorClaveIdempotencia(saldoInicial.claveIdempotencia())) {
-            LOG.warn("El movimiento de saldo inicial ya existe, no se crea otro: numeroCuenta={}", cuenta.numeroCuenta());
+            LOG.warn("Solicitud de saldo inicial repetida: el movimiento ya existe con esta clave de idempotencia, "
+                    + "no se crea otro: cuentaId={}", cuenta.id());
             return;
         }
         movimientos.crear(saldoInicial);
@@ -86,18 +90,25 @@ public class CuentaServicioImpl implements CuentaServicio {
 
     @Override
     public CompletableFuture<Cuenta> actualizar(Long id, Cuenta datos) {
-        return CompletableFuture.supplyAsync(() -> transaccion.execute(estado -> {
-            repositorio.buscarPorId(id).orElseThrow(() -> new CuentaNoEncontradaException(id));
-            return repositorio.actualizar(new Cuenta(id, datos.numeroCuenta(), datos.tipo(), datos.saldoInicial(),
-                    datos.estado(), datos.clienteId()));
-        }), ejecutor);
+        return CompletableFuture.supplyAsync(() -> {
+            var actualizada = transaccion.execute(estado -> {
+                repositorio.buscarPorId(id).orElseThrow(() -> new CuentaNoEncontradaException(id));
+                return repositorio.actualizar(new Cuenta(id, datos.numeroCuenta(), datos.tipo(),
+                        datos.saldoInicial(), datos.estado(), datos.clienteId()));
+            });
+            LOG.info("Cuenta actualizada: cuentaId={}", actualizada.id());
+            return actualizada;
+        }, ejecutor);
     }
 
     @Override
     public CompletableFuture<Void> eliminar(Long id) {
-        return CompletableFuture.runAsync(() -> transaccion.executeWithoutResult(estado -> {
-            repositorio.buscarPorId(id).orElseThrow(() -> new CuentaNoEncontradaException(id));
-            repositorio.eliminar(id);
-        }), ejecutor);
+        return CompletableFuture.runAsync(() -> {
+            transaccion.executeWithoutResult(estado -> {
+                repositorio.buscarPorId(id).orElseThrow(() -> new CuentaNoEncontradaException(id));
+                repositorio.eliminar(id);
+            });
+            LOG.info("Cuenta eliminada: cuentaId={}", id);
+        }, ejecutor);
     }
 }

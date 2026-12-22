@@ -56,6 +56,7 @@ public class ClienteServicioImpl implements ClienteServicio {
         return CompletableFuture.supplyAsync(() -> {
             var resultado = crearOConsultar(nuevo);
             if (resultado.creado()) {
+                LOG.info("Cliente creado: clienteId={}", resultado.cliente().getClienteId());
                 publicar(TipoEventoCliente.CREADO, resultado.cliente());
             }
             return resultado;
@@ -70,8 +71,8 @@ public class ClienteServicioImpl implements ClienteServicio {
             // La transacción del insert quedó en rollback; se consulta en una nueva para devolver lo guardado.
             return transaccion.execute(estado -> repositorio.buscarPorIdentificacion(nuevo.getIdentificacion())
                     .map(existente -> {
-                        LOG.warn("Solicitud de creación repetida: ya existe un cliente con esta identificación, "
-                                + "no se crea otro: identificacion={}", nuevo.getIdentificacion());
+                        LOG.warn("Solicitud de creación repetida: el cliente ya fue creado con esta identificación, "
+                                + "no se crea otro: clienteId={}", existente.getClienteId());
                         return new ResultadoCreacion(existente, false);
                     })
                     .orElseThrow(() -> e));
@@ -87,6 +88,7 @@ public class ClienteServicioImpl implements ClienteServicio {
                         datos.getFechaNacimiento(), datos.getIdentificacion(), datos.getDireccion(),
                         datos.getTelefono(), datos.getContrasena(), datos.getEstado()));
             });
+            LOG.info("Cliente actualizado: clienteId={}", actualizado.getClienteId());
             publicar(TipoEventoCliente.ACTUALIZADO, actualizado);
             return actualizado;
         }, ejecutor);
@@ -100,6 +102,7 @@ public class ClienteServicioImpl implements ClienteServicio {
                 repositorio.eliminar(id);
                 return existente;
             });
+            LOG.info("Cliente eliminado: clienteId={}", eliminado.getClienteId());
             publicar(TipoEventoCliente.ELIMINADO, eliminado);
         }, ejecutor);
     }
@@ -109,7 +112,8 @@ public class ClienteServicioImpl implements ClienteServicio {
         try {
             publicador.publicar(EventoCliente.de(tipo, cliente, LocalDateTime.now(reloj)));
         } catch (RuntimeException e) {
-            LOG.error("No se pudo publicar el evento {} del cliente {}", tipo, cliente.getClienteId(), e);
+            LOG.warn("No se pudo publicar el evento, la operación ya estaba confirmada: tipo={}, clienteId={}",
+                    tipo, cliente.getClienteId(), e);
         }
     }
 }

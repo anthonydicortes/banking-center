@@ -39,9 +39,13 @@ public class ClienteLocalServicioImpl implements ClienteLocalServicio {
             }
             if (evento.tipo() == TipoEventoCliente.ELIMINADO) {
                 repositorio.eliminar(evento.clienteId());
+                LOG.info("Evento de cliente aplicado, copia local eliminada: idEvento={}, clienteId={}",
+                        evento.idEvento(), evento.clienteId());
             } else {
                 repositorio.guardar(new ClienteLocal(evento.clienteId(), evento.nombre(), evento.estado(),
                         evento.fecha()));
+                LOG.info("Evento de cliente aplicado: idEvento={}, tipo={}, clienteId={}", evento.idEvento(),
+                        evento.tipo(), evento.clienteId());
             }
         }), ejecutor);
     }
