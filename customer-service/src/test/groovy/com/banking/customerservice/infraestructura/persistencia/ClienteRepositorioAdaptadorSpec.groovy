@@ -18,7 +18,8 @@ class ClienteRepositorioAdaptadorSpec extends Specification {
 
     ClienteJpaEntity guardada() {
         def e = new ClienteJpaEntity()
-        [id: 5L, nombre: 'Ana'].each { campo, valor ->
+        [id: 5L, nombre: 'Ana', genero: 'Femenino', fechaNacimiento: LocalDate.of(1995, 1, 2), identificacion: '99',
+         direccion: 'Calle 1', telefono: '300', contrasena: 'pw', estado: true].each { campo, valor ->
             def clase = ClienteJpaEntity
             def atributo = null
             while (atributo == null) {
