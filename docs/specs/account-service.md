@@ -87,3 +87,11 @@ Fuente: `.doc/INSTRUCCIONES.md` F1 (CRU), F2, F3. Sin DELETE. Fuera de alcance: 
 - Clave del reverso: UUID v5 derivado de la clave de la solicitud + `:reverso`; la del movimiento corregido es la clave de la solicitud.
 - Respuesta: `{id, cuentaId, numeroCuenta, fecha, tipo, valor, saldo, reversaDe}`.
 - Migración `V5__reversa_e_indice_movimientos.sql`: `reversa_de` (FK a `movimientos`, `UNIQUE`: un movimiento se corrige una sola vez, `ON DELETE CASCADE`) e índice `(cuenta_id, id)`.
+
+## 11. Copia local de clientes por Kafka (BANK-7)
+Aprobado el 2026-12-22. Consume `clientes.eventos.v1` (contrato en `docs/specs/customer-service.md` sección 7).
+- Tabla `clientes_locales` (`V6`): `cliente_id` PK (lo asigna customer-service), `nombre`, `estado`, `fecha_evento`. La migración siembra los clientes 1, 2 y 3 porque sus eventos nunca llegarán.
+- Caso de uso `ClienteLocalServicio.aplicar(EventoCliente)`, idempotente por naturaleza: CREADO y ACTUALIZADO reemplazan la copia, ELIMINADO la borra; un evento con fecha anterior al último aplicado se ignora (`INFO`). No necesita tabla de eventos procesados. La clave del mensaje es el `clienteId`, así que el orden por cliente se conserva.
+- Consumidor `@KafkaListener` (grupo = nombre del servicio, `auto-offset-reset=earliest`): espera el resultado del caso de uso antes de confirmar el offset. Errores: 3 reintentos con 1 s y luego el mensaje va a `clientes.eventos.v1-dlt`.
+- No se valida `clienteId` al crear cuentas (decisión del usuario); la copia es para el reporte F4.
+- Pruebas: `ClienteLocalServicioImplSpec`, `ClienteEventoConsumidorSpec`, `ClienteLocalRepositorioAdaptadorSpec` y `ClienteEventosIntegracionSpec` (`@EmbeddedKafka`: creación, actualización, borrado, entrega duplicada, evento viejo y mensaje inválido a `-dlt`).

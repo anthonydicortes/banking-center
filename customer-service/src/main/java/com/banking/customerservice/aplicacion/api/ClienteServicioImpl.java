@@ -1,9 +1,14 @@
 package com.banking.customerservice.aplicacion.api;
 
+import com.banking.customerservice.aplicacion.spi.ClienteEventoPublicador;
 import com.banking.customerservice.aplicacion.spi.ClienteRepositorio;
 import com.banking.customerservice.dominio.entidades.Cliente;
 import com.banking.customerservice.dominio.excepciones.ClienteDuplicadoException;
+import com.banking.customerservice.dominio.eventos.EventoCliente;
+import com.banking.customerservice.dominio.eventos.TipoEventoCliente;
 import com.banking.customerservice.dominio.excepciones.ClienteNoEncontradoException;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
@@ -21,12 +26,17 @@ public class ClienteServicioImpl implements ClienteServicio {
     private final ClienteRepositorio repositorio;
     private final TransactionOperations transaccion;
     private final Executor ejecutor;
+    private final ClienteEventoPublicador publicador;
+    private final Clock reloj;
 
     public ClienteServicioImpl(ClienteRepositorio repositorio, TransactionOperations transaccion,
-                                @Qualifier("ejecutorAplicacion") Executor ejecutor) {
+                                @Qualifier("ejecutorAplicacion") Executor ejecutor,
+                                ClienteEventoPublicador publicador, Clock reloj) {
         this.repositorio = repositorio;
         this.transaccion = transaccion;
         this.ejecutor = ejecutor;
+        this.publicador = publicador;
+        this.reloj = reloj;
     }
 
     @Override
@@ -44,37 +54,62 @@ public class ClienteServicioImpl implements ClienteServicio {
     @Override
     public CompletableFuture<ResultadoCreacion> crear(Cliente nuevo) {
         return CompletableFuture.supplyAsync(() -> {
-            try {
-                // Se inserta directamente: el índice único de la identificación rechaza la repetición.
-                return transaccion.execute(estado -> new ResultadoCreacion(repositorio.crear(nuevo), true));
-            } catch (ClienteDuplicadoException e) {
-                // La transacción del insert quedó en rollback; se consulta en una nueva para devolver lo guardado.
-                return transaccion.execute(estado -> repositorio.buscarPorIdentificacion(nuevo.getIdentificacion())
-                        .map(existente -> {
-                            LOG.warn("Solicitud de creación repetida: ya existe un cliente con esta identificación, "
-                                    + "no se crea otro: identificacion={}", nuevo.getIdentificacion());
-                            return new ResultadoCreacion(existente, false);
-                        })
-                        .orElseThrow(() -> e));
+            var resultado = crearOConsultar(nuevo);
+            if (resultado.creado()) {
+                publicar(TipoEventoCliente.CREADO, resultado.cliente());
             }
+            return resultado;
         }, ejecutor);
+    }
+
+    private ResultadoCreacion crearOConsultar(Cliente nuevo) {
+        try {
+            // Se inserta directamente: el índice único de la identificación rechaza la repetición.
+            return transaccion.execute(estado -> new ResultadoCreacion(repositorio.crear(nuevo), true));
+        } catch (ClienteDuplicadoException e) {
+            // La transacción del insert quedó en rollback; se consulta en una nueva para devolver lo guardado.
+            return transaccion.execute(estado -> repositorio.buscarPorIdentificacion(nuevo.getIdentificacion())
+                    .map(existente -> {
+                        LOG.warn("Solicitud de creación repetida: ya existe un cliente con esta identificación, "
+                                + "no se crea otro: identificacion={}", nuevo.getIdentificacion());
+                        return new ResultadoCreacion(existente, false);
+                    })
+                    .orElseThrow(() -> e));
+        }
     }
 
     @Override
     public CompletableFuture<Cliente> actualizar(Long id, Cliente datos) {
-        return CompletableFuture.supplyAsync(() -> transaccion.execute(estado -> {
-            repositorio.buscarPorId(id).orElseThrow(() -> new ClienteNoEncontradoException(id));
-            return repositorio.actualizar(new Cliente(id, datos.getNombre(), datos.getGenero(),
-                    datos.getFechaNacimiento(), datos.getIdentificacion(), datos.getDireccion(), datos.getTelefono(),
-                    datos.getContrasena(), datos.getEstado()));
-        }), ejecutor);
+        return CompletableFuture.supplyAsync(() -> {
+            var actualizado = transaccion.execute(estado -> {
+                repositorio.buscarPorId(id).orElseThrow(() -> new ClienteNoEncontradoException(id));
+                return repositorio.actualizar(new Cliente(id, datos.getNombre(), datos.getGenero(),
+                        datos.getFechaNacimiento(), datos.getIdentificacion(), datos.getDireccion(),
+                        datos.getTelefono(), datos.getContrasena(), datos.getEstado()));
+            });
+            publicar(TipoEventoCliente.ACTUALIZADO, actualizado);
+            return actualizado;
+        }, ejecutor);
     }
 
     @Override
     public CompletableFuture<Void> eliminar(Long id) {
-        return CompletableFuture.runAsync(() -> transaccion.executeWithoutResult(estado -> {
-            repositorio.buscarPorId(id).orElseThrow(() -> new ClienteNoEncontradoException(id));
-            repositorio.eliminar(id);
-        }), ejecutor);
+        return CompletableFuture.runAsync(() -> {
+            var eliminado = transaccion.execute(estado -> {
+                var existente = repositorio.buscarPorId(id).orElseThrow(() -> new ClienteNoEncontradoException(id));
+                repositorio.eliminar(id);
+                return existente;
+            });
+            publicar(TipoEventoCliente.ELIMINADO, eliminado);
+        }, ejecutor);
+    }
+
+    /** Se invoca después de confirmar la transacción; un fallo del broker no revierte ni falla la operación. */
+    private void publicar(TipoEventoCliente tipo, Cliente cliente) {
+        try {
+            publicador.publicar(EventoCliente.de(tipo, cliente, LocalDateTime.now(reloj)));
+        } catch (RuntimeException e) {
+            LOG.error("No se pudo publicar el evento {} del cliente {}", tipo, cliente.getClienteId(), e);
+        }
     }
 }
