@@ -1,9 +1,16 @@
 package com.banking.customerservice.aplicacion.api
 
+import com.banking.customerservice.aplicacion.spi.ClienteEventoPublicador
 import com.banking.customerservice.aplicacion.spi.ClienteRepositorio
 import com.banking.customerservice.dominio.entidades.Cliente
 import com.banking.customerservice.dominio.excepciones.ClienteDuplicadoException
 import com.banking.customerservice.dominio.excepciones.ClienteNoEncontradoException
+import com.banking.customerservice.dominio.eventos.EventoCliente
+import com.banking.customerservice.dominio.eventos.TipoEventoCliente
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneOffset
 import java.util.concurrent.CompletionException
 import java.util.concurrent.Executor
 import org.springframework.transaction.support.TransactionOperations
@@ -14,8 +21,10 @@ class ClienteServicioImplSpec extends Specification {
 
     ClienteRepositorio repositorio = Mock()
     Executor ejecutorSincrono = { Runnable tarea -> tarea.run() } as Executor
+    ClienteEventoPublicador publicador = Mock()
+    Clock reloj = Clock.fixed(Instant.parse('2026-12-22T10:00:00Z'), ZoneOffset.UTC)
     ClienteServicioImpl servicio = new ClienteServicioImpl(
-            repositorio, TransactionOperations.withoutTransaction(), ejecutorSincrono)
+            repositorio, TransactionOperations.withoutTransaction(), ejecutorSincrono, publicador, reloj)
 
     Cliente jose = new Cliente(1L, 'Jose Lema', 'Masculino', LocalDate.of(1990, 5, 15), '1700000001', 'Otavalo sn y principal',
             '098254785', '1234', true)
@@ -167,5 +176,72 @@ class ClienteServicioImplSpec extends Specification {
         0 * repositorio.eliminar(*_)
         def e = thrown(CompletionException)
         e.cause instanceof ClienteNoEncontradoException
+    }
+
+    def "CU-07: crear publica el evento CREADO con los datos del cliente guardado"() {
+        given:
+        repositorio.crear(nuevo) >> new Cliente(2L, nuevo.nombre, nuevo.genero, nuevo.fechaNacimiento,
+                nuevo.identificacion, nuevo.direccion, nuevo.telefono, nuevo.contrasena, nuevo.estado)
+
+        when:
+        servicio.crear(nuevo).join()
+
+        then:
+        1 * publicador.publicar({ EventoCliente e ->
+            e.tipo() == TipoEventoCliente.CREADO && e.clienteId() == 2L && e.nombre() == 'Marianela Montalvo' &&
+                    e.estado() && e.fecha() == LocalDateTime.of(2026, 12, 22, 10, 0) && e.idEvento() != null
+        })
+    }
+
+    def "CU-07: crear un cliente repetido (200) no publica evento"() {
+        given:
+        repositorio.crear(nuevo) >> { throw new ClienteDuplicadoException() }
+        repositorio.buscarPorIdentificacion('1700000002') >> Optional.of(jose)
+
+        when:
+        def resultado = servicio.crear(nuevo).join()
+
+        then:
+        !resultado.creado()
+        0 * publicador.publicar(_)
+    }
+
+    def "CU-07: actualizar publica el evento ACTUALIZADO y eliminar el ELIMINADO"() {
+        given:
+        repositorio.buscarPorId(1L) >> Optional.of(jose)
+        repositorio.actualizar(_) >> { Cliente c -> c }
+
+        when:
+        servicio.actualizar(1L, nuevo).join()
+        servicio.eliminar(1L).join()
+
+        then:
+        1 * publicador.publicar({ it.tipo() == TipoEventoCliente.ACTUALIZADO && it.clienteId() == 1L })
+        1 * publicador.publicar({ it.tipo() == TipoEventoCliente.ELIMINADO && it.nombre() == 'Jose Lema' })
+    }
+
+    def "CU-07: si la operación falla no se publica ningún evento"() {
+        given:
+        repositorio.buscarPorId(99L) >> Optional.empty()
+
+        when:
+        servicio.eliminar(99L).join()
+
+        then:
+        thrown(CompletionException)
+        0 * publicador.publicar(_)
+    }
+
+    def "CU-07: un fallo al publicar no hace fallar la operación ya confirmada"() {
+        given:
+        repositorio.buscarPorId(1L) >> Optional.of(jose)
+        publicador.publicar(_) >> { throw new IllegalStateException('broker caído') }
+
+        when:
+        servicio.eliminar(1L).join()
+
+        then:
+        noExceptionThrown()
+        1 * repositorio.eliminar(1L)
     }
 }

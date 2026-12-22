@@ -15,6 +15,16 @@ spring:
       ddl-auto: validate
   flyway:
     enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+    producer:
+      properties:
+        max.block.ms: 3000
+
+mensajeria:
+  topico-clientes: clientes.eventos.v1
 
 logging:
   level:

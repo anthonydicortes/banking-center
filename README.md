@@ -17,7 +17,7 @@ Requiere JDK 25 (`JAVA_HOME`) y, para Docker, Docker Desktop.
 ```bash
 ./gradlew build                      # compila y ejecuta las pruebas Spock + ArchUnit
 ./gradlew :customer-service:bootRun  # http://localhost:8081
-docker compose up --build            # customer-service en http://localhost:8081
+docker compose up --build            # Kafka + customer-service (8081) + account-service (8082)
 ```
 
 ### Pruebas de API con Karate
@@ -91,6 +91,14 @@ curl -i -X DELETE http://localhost:8082/cuentas/5
 ```
 
 Entregables: `BaseDatos.sql` (esquema y semilla), colección Postman en `postman/`, este README.
+
+## Eventos de cliente (Kafka)
+`customer-service` publica en el tópico `clientes.eventos.v1` (clave `clienteId`) cada vez que crea, actualiza o elimina un
+cliente: `{idEvento, tipo: CREADO|ACTUALIZADO|ELIMINADO, fecha, clienteId, nombre, estado}`. `account-service` lo consume y
+mantiene la tabla local `clientes_locales` (idempotente; los eventos inválidos van a `clientes.eventos.v1-dlt`). Los clientes
+1, 2 y 3 vienen sembrados en ambos lados. Con `bootRun` hace falta un Kafka en `KAFKA_BOOTSTRAP_SERVERS` (por defecto
+`localhost:9092`; el compose lo expone para el host en `localhost:9094`). Sin broker la API sigue funcionando: los eventos
+no se publican y el error queda en el log.
 
 ## Datos de prueba
 Tomados del enunciado. El enunciado no entrega género, fecha de nacimiento ni identificación: los valores marcados con * son de

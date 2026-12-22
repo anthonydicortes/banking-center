@@ -1,6 +1,6 @@
 # Spec: customer-service (Persona y Cliente)
 
-Estado: **aprobado**. Decisiones: DELETE físico, sin PATCH. Implementado: CU-00 a CU-06, CU-08, CU-09 y CU-10 (la publicación de eventos CU-07 queda pendiente).
+Estado: **aprobado**. Decisiones: DELETE físico, sin PATCH. Implementado: CU-00 a CU-06, CU-08, CU-09 y CU-10 y CU-07 (publicación de eventos, BANK-7).
 Fuente: `.doc/INSTRUCCIONES.md` (F1, F5, F6, F7, comunicación asincrónica). Alcance estricto: solo lo pedido.
 
 ## 1. Alcance
@@ -109,6 +109,7 @@ Tópico `clientes.eventos.v1`, clave = `clienteId`, JSON:
   "clienteId": 1, "nombre": "Jose Lema", "estado": true }
 ```
 Se publica después de confirmar la transacción. Nunca incluye la contraseña.
+Un cliente repetido (`POST` que responde 200) no publica. Si Kafka falla, la operación ya confirmada no falla: se registra `ERROR` (límite conocido: sin outbox puede perderse un evento si el servicio cae justo entre el commit y el envío). Configuración: `KAFKA_BOOTSTRAP_SERVERS` (por defecto `localhost:9092`) y `mensajeria.topico-clientes`.
 
 ## 8. Criterios de aceptación
 - [ ] CA-01: los 3 clientes del README se crean con `POST /clientes` y quedan en `GET /clientes`.
