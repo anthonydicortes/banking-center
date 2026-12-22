@@ -19,6 +19,18 @@ Requiere JDK 25 (`JAVA_HOME`) y, para Docker, Docker Desktop.
 ./gradlew :customer-service:bootRun  # http://localhost:8081
 docker compose up --build            # customer-service en http://localhost:8081
 ```
+
+### Pruebas de API con Karate
+El módulo `pruebas-karate` prueba todos los endpoints REST (clientes, cuentas y movimientos) contra los servicios ya
+levantados y verifica estados HTTP y mensajes exactos. No forma parte de `./gradlew build`. Usa Java 21 (Karate 1.4.1 no
+arranca sobre Java 25; Gradle lo descarga solo).
+```bash
+./gradlew :customer-service:bootRun &   # 8081
+./gradlew :account-service:bootRun &    # 8082
+./gradlew :pruebas-karate:karate        # reporte HTML en pruebas-karate/build/karate-reports/karate-summary.html
+```
+Las URLs se cambian con `CUSTOMER_URL` y `ACCOUNT_URL`. Cada escenario crea sus propios datos únicos y los elimina,
+así que se puede repetir sobre la misma base.
 La base de datos H2 (modo PostgreSQL) se crea con Flyway y trae los 3 clientes de prueba. Para usar PostgreSQL real
 basta cambiar `DB_URL`, `DB_USER`, `DB_PASSWORD` y agregar el driver.
 

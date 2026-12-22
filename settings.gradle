@@ -2,3 +2,4 @@ rootProject.name = 'banking-center'
 
 include 'customer-service'
 include 'account-service'
+include 'pruebas-karate'

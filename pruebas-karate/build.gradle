@@ -1,0 +1,32 @@
+// Pruebas de API con Karate contra los dos servicios ya levantados (bootRun o docker compose).
+// No hacen parte de ./gradlew build: se ejecutan con ./gradlew :pruebas-karate:karate
+// Karate 1.4.1 no arranca sobre Java 25 (la suite queda esperando sin ejecutar escenarios); este modulo usa Java 21.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    testImplementation 'com.intuit.karate:karate-junit5:1.4.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    enabled = false
+}
+
+tasks.register('karate', Test) {
+    group = 'verification'
+    description = 'Ejecuta los escenarios Karate contra customer-service y account-service levantados.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    systemProperty 'customer.url', System.getenv('CUSTOMER_URL') ?: 'http://localhost:8081'
+    systemProperty 'account.url', System.getenv('ACCOUNT_URL') ?: 'http://localhost:8082'
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        showStandardStreams = false
+    }
+}
