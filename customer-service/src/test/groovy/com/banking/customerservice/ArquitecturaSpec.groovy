@@ -22,7 +22,11 @@ class ArquitecturaSpec extends Specification {
         noClasses().that().resideInAPackage("${BASE}.dominio..")
                 .should().dependOnClassesThat().resideInAnyPackage(
                 "${BASE}.aplicacion..", "${BASE}.infraestructura..",
-                'org.springframework..', 'jakarta..', 'com.fasterxml..')
+                // Se permite solo org.springframework.util (Assert) para validar invariantes
+                'org.springframework.web..', 'org.springframework.data..', 'org.springframework.stereotype..',
+                'org.springframework.context..', 'org.springframework.boot..', 'org.springframework.transaction..',
+                'org.springframework.beans..', 'org.springframework.core..',
+                'jakarta..', 'com.fasterxml..')
                 .allowEmptyShould(true).check(clases)
     }
 

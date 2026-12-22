@@ -1,5 +1,7 @@
 package com.banking.customerservice.dominio.entidades;
 
+import org.springframework.util.Assert;
+
 import java.time.LocalDate;
 import java.time.Period;
 
@@ -15,6 +17,13 @@ public class Persona {
     private final String telefono;
 
     public Persona(Long id, String nombre, String genero, LocalDate fechaNacimiento, String identificacion, String direccion, String telefono) {
+        Assert.hasText(nombre, "El nombre es obligatorio");
+        Assert.hasText(genero, "El género es obligatorio");
+        Assert.notNull(fechaNacimiento, "La fecha de nacimiento es obligatoria");
+        Assert.isTrue(!fechaNacimiento.isAfter(LocalDate.now()), "La fecha de nacimiento no puede ser futura");
+        Assert.hasText(identificacion, "La identificación es obligatoria");
+        Assert.hasText(direccion, "La dirección es obligatoria");
+        Assert.hasText(telefono, "El teléfono es obligatorio");
         this.id = id;
         this.nombre = nombre;
         this.genero = genero;

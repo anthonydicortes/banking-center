@@ -66,7 +66,7 @@ public class ClienteServicioImpl implements ClienteServicio {
             repositorio.buscarPorId(id).orElseThrow(() -> new ClienteNoEncontradoException(id));
             return repositorio.actualizar(new Cliente(id, datos.getNombre(), datos.getGenero(),
                     datos.getFechaNacimiento(), datos.getIdentificacion(), datos.getDireccion(), datos.getTelefono(),
-                    datos.getContrasena(), datos.isEstado()));
+                    datos.getContrasena(), datos.getEstado()));
         }), ejecutor);
     }
 

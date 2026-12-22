@@ -6,7 +6,7 @@ asincrónica por Kafka:
 | Microservicio | Entidades | Puerto | Estado |
 |---|---|---|---|
 | `customer-service` | Persona, Cliente | 8081 | CRUD de clientes listo: GET, POST, PUT y DELETE (`docs/specs/customer-service.md`) |
-| `account-service` | Cuenta, Movimiento, Reportes | 8082 | Pendiente |
+| `account-service` | Cuenta, Movimiento, Reportes | 8082 | CRUD de cuentas listo: GET, POST, PUT y DELETE (`docs/specs/account-service.md`); movimientos y reportes pendientes |
 
 ## Tecnologías
 Java 21, Spring Boot 3, Gradle (Groovy), JPA, H2 (modo PostgreSQL), Flyway, Kafka, `CompletableFuture`,
@@ -50,6 +50,34 @@ curl -i -X PUT http://localhost:8081/clientes/4 -H "Content-Type: application/js
 # eliminar
 curl -i -X DELETE http://localhost:8081/clientes/4
 ```
+### Endpoints de `account-service`
+| Método | Ruta | Respuesta |
+|---|---|---|
+| GET | `/cuentas` | 200, lista de cuentas |
+| GET | `/cuentas/{id}` | 200 la cuenta, 404 si no existe |
+| POST | `/cuentas` | 201 + `Location` si la crea (y registra un depósito por el saldo inicial en la misma transacción, con clave de idempotencia única); 200 con la cuenta guardada si el `numeroCuenta` ya existe; 400 datos inválidos |
+| PUT | `/cuentas/{id}` | 200 la cuenta actualizada; 400; 404; 409 número de cuenta de otra cuenta |
+| DELETE | `/cuentas/{id}` | 204 (borra también sus movimientos); 404 |
+
+El `numeroCuenta` es único. El `tipo` es `Ahorros` o `Corriente`. Un POST repetido no crea otra cuenta: responde 200 con la ya guardada y registra un `WARN`.
+
+```bash
+curl http://localhost:8082/cuentas
+curl http://localhost:8082/cuentas/1
+
+# crear la cuenta 585545 de Jose Lema (si repites el comando, responde 200 con la cuenta ya guardada)
+curl -i -X POST http://localhost:8082/cuentas \
+  -H "Content-Type: application/json" \
+  -d '{"numeroCuenta":"585545","tipo":"Corriente","saldoInicial":1000,"estado":true,"clienteId":1}'
+
+# actualizar
+curl -i -X PUT http://localhost:8082/cuentas/5 -H "Content-Type: application/json" \
+  -d '{"numeroCuenta":"585545","tipo":"Corriente","saldoInicial":1500,"estado":true,"clienteId":1}'
+
+# eliminar
+curl -i -X DELETE http://localhost:8082/cuentas/5
+```
+
 Entregables: `BaseDatos.sql` (esquema y semilla), colección Postman en `postman/`, este README.
 
 ## Datos de prueba
