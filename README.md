@@ -35,7 +35,8 @@ arranca sobre Java 25; Gradle lo descarga solo).
 ./gradlew :account-service:bootRun &    # 8082
 ./gradlew :pruebas-karate:karate        # reporte HTML en pruebas-karate/build/karate-reports/karate-summary.html
 ```
-Las URLs se cambian con `CUSTOMER_URL` y `ACCOUNT_URL`. Cada escenario crea sus propios datos únicos y los elimina,
+Contra los contenedores: `docker compose up --build -d` y, cuando estén `healthy`, `./gradlew :pruebas-karate:karate`
+(los puertos 8081 y 8082 son los mismos). Las URLs se cambian con `CUSTOMER_URL` y `ACCOUNT_URL`. Cada escenario crea sus propios datos únicos y los elimina,
 así que se puede repetir sobre la misma base.
 La base de datos H2 (modo PostgreSQL) se crea con Flyway y trae los 3 clientes de prueba. Para usar PostgreSQL real
 basta cambiar `DB_URL`, `DB_USER`, `DB_PASSWORD` y agregar el driver.
